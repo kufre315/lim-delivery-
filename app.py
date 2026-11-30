@@ -2,7 +2,7 @@ import streamlit as st
 
 st.set_page_config(page_title="LI-M Delivery", page_icon="🛒", layout="wide")
 
-WHATSAPP_NUMBER = "2348000000000"
+WHATSAPP_NUMBER = "2349017808104"
 DELIVERY_FEES = {"Ijoko": 500, "Sango": 800, "Ota": 1200, "Ifo": 1500, "Other": 2000}
 
 PRODUCTS = [
