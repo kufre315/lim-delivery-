@@ -18,7 +18,7 @@ h1, h2, h3 { color: #111111 !important; }
 </style>
 """, unsafe_allow_html=True)
 
-WHATSAPP = "2347037320393"  # LI-M real WhatsApp from site: 0703 732 0393
+WHATSAPP = "2349017808104"  # LI-M real WhatsApp from site: 0703 732 0393
 FEES = {"Ijoko": 500, "Sango Ota": 800, "Ota": 1200, "Ifo": 1500, "Other": 2000}
 
 PRODUCTS = [
