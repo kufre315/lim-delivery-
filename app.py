@@ -17,6 +17,7 @@ img { border-radius: 14px !important; }
 """, unsafe_allow_html=True)
 
 WHATSAPP = "2347037320393"
+LOGO_URL = "https://raw.githubusercontent.com/kufre315/lim-delivery/main/logo.png"
 FEES = {"Ijoko": 500, "Sango Ota": 800, "Ota": 1200, "Ifo": 1500, "Other": 2000}
 ORDERS_FILE = "orders.csv"
 
@@ -212,6 +213,11 @@ def get_img(name):
     return ""
 
 # TOP NAV - ALL LINKS INSIDE LINK
+# REAL LI-M LOGO - App Opening + Header - SAFE, does not break app
+try:
+    st.markdown(f"""<div style="background:#C1272D; padding:10px; border-radius:14px; text-align:center; margin-bottom:10px;"><img src="{LOGO_URL}" style="width:180px; max-width:80%; border-radius:10px;"></div>""", unsafe_allow_html=True)
+except:
+    pass
 st.markdown(f"""
 <div style="background:white; padding:10px; border-radius:12px; border-bottom:3px solid #C1272D; text-align:center;">
 <a href="{link('home')}">🏠 Home</a> &nbsp;|&nbsp;
