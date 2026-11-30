@@ -2,14 +2,16 @@ import streamlit as st
 import urllib.parse, random, os, csv
 from datetime import datetime
 
-st.set_page_config(page_title="LI-M Delivery - Sango Ota", page_icon="🛒", layout="wide")
+st.set_page_config(page_title="LI-M Delivery", page_icon="🛒", layout="wide")
 
+# LI-M COLORS - NOT Chowdeck green
+# RED #C1272D, BLACK #111, CREAM #FAF6EF, GOLD #C9A227
 st.markdown("""
 <style>
 [data-testid="stAppViewContainer"] { background-color: #FAF6EF !important; }
 [data-testid="stHeader"] { background-color: #FAF6EF !important; }
-.stButton > button { background-color: #C1272D !important; color: white !important; border-radius: 8px !important; border: none !important; font-weight: bold !important; }
-div[data-testid="stRadio"] { background-color: #111111 !important; padding: 12px; border-radius: 10px; }
+.stButton > button { background-color: #C1272D !important; color: white !important; border-radius: 20px !important; border: none !important; font-weight: bold !important; }
+div[data-testid="stRadio"] { background-color: #111111 !important; padding: 10px; border-radius: 12px; }
 div[data-testid="stRadio"] label { color: white !important; font-weight: bold !important; }
 </style>
 """, unsafe_allow_html=True)
@@ -18,157 +20,190 @@ WHATSAPP = "2347037320393"
 FEES = {"Ijoko": 500, "Sango Ota": 800, "Ota": 1200, "Ifo": 1500, "Other": 2000}
 ORDERS_FILE = "orders.csv"
 
+# Chowdeck-style: Store is LI-M, departments = vendors
+DEPTS = [
+    {"name": "Supermarket", "emoji": "🛒", "time": "30-45 mins", "rating": "4.8"},
+    {"name": "Bakery", "emoji": "🍞", "time": "20-30 mins", "rating": "4.9"},
+    {"name": "Eatery", "emoji": "🍗", "time": "25-40 mins", "rating": "4.7"},
+    {"name": "Pharmacy", "emoji": "💊", "time": "20-35 mins", "rating": "4.8"},
+    {"name": "Electronics", "emoji": "⚡", "time": "40-60 mins", "rating": "4.6"},
+    {"name": "Home & Furniture", "emoji": "🛋️", "time": "60-90 mins", "rating": "4.7"},
+    {"name": "Beauty", "emoji": "🧴", "time": "30-45 mins", "rating": "4.8"},
+]
+
 PRODUCTS = [
-    {"name": "Nasco Cornflakes 500g", "price": 5180, "old": 5990, "dept": "Supermarket", "emoji": "🥣", "tag": "SALE"},
-    {"name": "Rice 50kg - Mama Gold", "price": 95000, "old": 97000, "dept": "Supermarket", "emoji": "🍚", "tag": "BESTSELLER"},
-    {"name": "Indomie Super Pack x5", "price": 4500, "old": 0, "dept": "Supermarket", "emoji": "🍜", "tag": ""},
-    {"name": "Enchanteur Body Lotion Rose Oud 500ml", "price": 8400, "old": 0, "dept": "Beauty", "emoji": "🧴", "tag": "NEW"},
-    {"name": "Fresh Agege Bread", "price": 2500, "old": 0, "dept": "Bakery", "emoji": "🍞", "tag": ""},
-    {"name": "Meat Pie (Fresh)", "price": 1500, "old": 0, "dept": "Bakery", "emoji": "🥧", "tag": ""},
-    {"name": "Jollof Rice + Chicken", "price": 4500, "old": 0, "dept": "Eatery", "emoji": "🍗", "tag": "HOT"},
-    {"name": "Pepper Soup + Catfish", "price": 5500, "old": 0, "dept": "Eatery", "emoji": "🍲", "tag": ""},
-    {"name": "Paracetamol x10", "price": 1200, "old": 0, "dept": "Pharmacy", "emoji": "💊", "tag": ""},
-    {"name": "Vitamin C 1000mg", "price": 3500, "old": 0, "dept": "Pharmacy", "emoji": "💊", "tag": ""},
-    {"name": "Sandwich Maker 5-in-1 Binatone", "price": 17500, "old": 0, "dept": "Electronics", "emoji": "🥪", "tag": ""},
-    {"name": "Standing Fan - Ox", "price": 45000, "old": 0, "dept": "Electronics", "emoji": "🌀", "tag": ""},
-    {"name": "Electric Kettle 1.8L", "price": 18000, "old": 0, "dept": "Electronics", "emoji": "⚡", "tag": ""},
-    {"name": "Storage Box Set - Prime Lock Large", "price": 6400, "old": 0, "dept": "Home & Furniture", "emoji": "📦", "tag": ""},
-    {"name": "Cutlery Set 22-piece", "price": 22500, "old": 0, "dept": "Home & Furniture", "emoji": "🍴", "tag": ""},
-    {"name": "3-Seater Sofa", "price": 185000, "old": 0, "dept": "Home & Furniture", "emoji": "🛋️", "tag": ""},
-    {"name": "Plastic Chair", "price": 12000, "old": 0, "dept": "Home & Furniture", "emoji": "🪑", "tag": ""},
-    {"name": "Hair Oil - Mega Growth", "price": 6500, "old": 0, "dept": "Beauty", "emoji": "💇‍♀️", "tag": ""},
+    {"name": "Nasco Cornflakes 500g", "price": 5180, "old": 5990, "dept": "Supermarket", "emoji": "🥣", "desc": "Crunchy breakfast, 500g pack", "tag": "SALE"},
+    {"name": "Rice 50kg - Mama Gold", "price": 95000, "old": 97000, "dept": "Supermarket", "emoji": "🍚", "desc": "Premium long grain, 50kg", "tag": "BESTSELLER"},
+    {"name": "Indomie Super Pack x5", "price": 4500, "old": 0, "dept": "Supermarket", "emoji": "🍜", "desc": "Chicken flavour, pack of 5", "tag": ""},
+    {"name": "Enchanteur Lotion 500ml", "price": 8400, "old": 0, "dept": "Beauty", "emoji": "🧴", "desc": "Rose Oud, soft skin", "tag": "NEW"},
+    {"name": "Fresh Agege Bread", "price": 2500, "old": 0, "dept": "Bakery", "emoji": "🍞", "desc": "Baked today, soft & fresh", "tag": ""},
+    {"name": "Meat Pie (Fresh)", "price": 1500, "old": 0, "dept": "Bakery", "emoji": "🥧", "desc": "Hot, flaky, beef filling", "tag": ""},
+    {"name": "Jollof Rice + Chicken", "price": 4500, "old": 0, "dept": "Eatery", "emoji": "🍗", "desc": "Smoky party jollof + 1 chicken", "tag": "HOT"},
+    {"name": "Pepper Soup + Catfish", "price": 5500, "old": 0, "dept": "Eatery", "emoji": "🍲", "desc": "Spicy, fresh catfish", "tag": ""},
+    {"name": "Paracetamol x10", "price": 1200, "old": 0, "dept": "Pharmacy", "emoji": "💊", "desc": "Pain relief, 10 tablets", "tag": ""},
+    {"name": "Vitamin C 1000mg", "price": 3500, "old": 0, "dept": "Pharmacy", "emoji": "💊", "desc": "Immunity boost", "tag": ""},
+    {"name": "Sandwich Maker Binatone", "price": 17500, "old": 0, "dept": "Electronics", "emoji": "🥪", "desc": "5-in-1, non-stick", "tag": ""},
+    {"name": "Standing Fan - Ox", "price": 45000, "old": 0, "dept": "Electronics", "emoji": "🌀", "desc": "18 inch, 3 speed, quiet", "tag": ""},
+    {"name": "Electric Kettle 1.8L", "price": 18000, "old": 0, "dept": "Electronics", "emoji": "⚡", "desc": "Fast boil, auto off", "tag": ""},
+    {"name": "Storage Box - Prime Lock", "price": 6400, "old": 0, "dept": "Home & Furniture", "emoji": "📦", "desc": "Large, airtight", "tag": ""},
+    {"name": "Cutlery Set 22-pc", "price": 22500, "old": 0, "dept": "Home & Furniture", "emoji": "🍴", "desc": "Stainless, 22 pieces", "tag": ""},
+    {"name": "3-Seater Sofa", "price": 185000, "old": 0, "dept": "Home & Furniture", "emoji": "🛋️", "desc": "Comfort, modern grey", "tag": ""},
+    {"name": "Plastic Chair", "price": 12000, "old": 0, "dept": "Home & Furniture", "emoji": "🪑", "desc": "Strong, stackable", "tag": ""},
+    {"name": "Hair Oil - Mega Growth", "price": 6500, "old": 0, "dept": "Beauty", "emoji": "💇‍♀️", "desc": "Growth & shine", "tag": ""},
 ]
 
 def load_orders():
     if not os.path.exists(ORDERS_FILE): return []
     with open(ORDERS_FILE, newline='', encoding='utf-8') as f: return list(csv.DictReader(f))
-def save_order(order):
+def save_order(o):
     exists = os.path.exists(ORDERS_FILE)
     with open(ORDERS_FILE, 'a', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=["code","name","phone","address","area","items","total","status","time"])
         if not exists: w.writeheader()
-        w.writerow(order)
-def update_status(code, new_status):
+        w.writerow(o)
+def update_status(code, s):
     orders = load_orders()
     for o in orders:
-        if o["code"] == code: o["status"] = new_status
+        if o["code"] == code: o["status"] = s
     with open(ORDERS_FILE, 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=["code","name","phone","address","area","items","total","status","time"])
         w.writeheader(); w.writerows(orders)
 
-if "cart" not in st.session_state: st.session_state.cart = []
+if "cart" not in st.session_state: st.session_state.cart = {}
 if "last_code" not in st.session_state: st.session_state.last_code = ""
+if "cat" not in st.session_state: st.session_state.cat = "All"
 
-menu = st.radio("Go to:", ["🛒 Shop / Delivery", "📦 Track Order", "🧑‍🍳 Staff", "🏍️ Rider"], horizontal=True, label_visibility="collapsed")
+menu = st.radio("NAV:", ["🛒 Chowdeck-Style Shop", "📦 Track", "🧑‍🍳 Staff", "🏍️ Rider"], horizontal=True, label_visibility="collapsed")
 
-# ========== SHOP ==========
-if menu == "🛒 Shop / Delivery":
-    st.markdown("""<div style="background:white; padding:12px 16px; border-radius:10px; border-bottom:3px solid #C1272D;"><span style="font-size:26px; font-weight:900; color:#C1272D;">L<span style="color:#C9A227;">i</span>.m</span> <span style="font-weight:700; font-size:18px;">Supermarket</span> <span style="float:right; background:#C1272D; color:white; padding:6px 14px; border-radius:8px; font-weight:bold;">Shop Now</span></div>""", unsafe_allow_html=True)
-    st.markdown("""<div style="background:#111111; padding:28px 20px; border-radius:14px; margin-top:12px;"><p style="color:#C9A227; letter-spacing:2px; font-weight:bold; font-size:12px; margin:0;">SANGO OTA'S ONE-STOP STORE</p><h1 style="color:white !important; font-size:34px; line-height:1.1; margin:8px 0;">Quality You Deserve,<br>Service You Can Trust</h1><p style="color:#E8E8E8;">Groceries, bakery, pharmacy, electronics and more — now delivered to your door.</p><div style="background:#C1272D; color:white; padding:12px; border-radius:8px; text-align:center; font-weight:bold;">🛒 Shop Now → Delivered in 45-90 mins | Ijoko ₦500 • Sango ₦800</div></div>""", unsafe_allow_html=True)
-    st.markdown("""<div style="background:#111111; padding:14px; border-radius:10px; margin-top:10px; color:white; text-align:center;"><b>Fresh Stock Daily</b> • <b>Fair Pricing</b> • <b>WhatsApp Order</b> • <b>Ijoko Road, Sango Ota</b></div>""", unsafe_allow_html=True)
+if menu == "🛒 Chowdeck-Style Shop":
+    # CHOWDECK TOP BAR - Location + Search
+    st.markdown("""<div style="background:white; padding:12px; border-radius:12px; border-bottom:3px solid #C1272D;"><span style="font-size:24px; font-weight:900; color:#C1272D;">L<span style="color:#C9A227;">i</span>.m</span> <span style="font-size:13px; color:#666;">| 📍 Deliver to: <b>Sango Ota</b> ▼</span><div style="background:#FAF6EF; padding:8px 12px; border-radius:20px; margin-top:8px; color:#888; font-size:14px;">🔍 Search in LI-M... rice, bread, fan, paracetamol</div></div>""", unsafe_allow_html=True)
+    search = st.text_input("Search:", placeholder="Type to search...", label_visibility="collapsed")
+
+    # CHOWDECK HERO BANNER - PROMO
+    st.markdown("""<div style="background:#C1272D; padding:20px; border-radius:16px; margin-top:12px; color:white;"><p style="color:#FFD700; font-weight:bold; font-size:12px; letter-spacing:1px; margin:0;">🔥 TODAY ONLY</p><h2 style="color:white !important; margin:4px 0;">Buy 2 Bread, Get 1 Meat Pie FREE</h2><p style="margin:0; font-size:14px;">+ Rice 50kg - Save ₦2,000 this week</p><div style="background:white; color:#C1272D; display:inline-block; padding:8px 16px; border-radius:20px; font-weight:bold; margin-top:10px; font-size:13px;">Order Now →</div></div>""", unsafe_allow_html=True)
+
+    # CHOWDECK CATEGORY PILLS - Horizontal
+    st.markdown("<p style='font-weight:bold; margin-top:14px;'>Browse Categories</p>", unsafe_allow_html=True)
+    cols = st.columns(4)
+    cats = ["All"] + [d["name"] for d in DEPTS]
+    for i, c in enumerate(cats):
+        with cols[i % 4]:
+            label = "🏠 All" if c == "All" else f"{next(d['emoji'] for d in DEPTS if d['name']==c)} {c.split()[0]}"
+            if st.button(label, key=f"cat_{c}"):
+                st.session_state.cat = c
+    st.markdown(f"**Showing:** {st.session_state.cat} • {len([p for p in PRODUCTS if st.session_state.cat=='All' or p['dept']==st.session_state.cat])} items", unsafe_allow_html=True)
+
+    # CHOWDECK VENDOR / STORE CARD
+    st.markdown("""<div style="background:white; padding:14px; border-radius:16px; margin-top:8px; border:1px solid #eee;"><div style="display:flex; justify-content:space-between;"><b style="font-size:18px;">🏪 LI-M Supermarket - Ijoko Road</b><span style="background:#111; color:white; padding:4px 10px; border-radius:12px; font-size:12px;">⭐ 4.8 (2.1k)</span></div><p style="color:#666; font-size:13px; margin:4px 0;">🕐 30-45 mins • 🚴 Delivery ₦500-₦1,500 • 📍 Sango Ota</p><p style="font-size:12px; color:#C1272D; font-weight:bold;">● OPEN NOW • Closes 9:00 PM</p></div>""", unsafe_allow_html=True)
+
     if st.session_state.last_code:
-        st.success(f"✅ Your Last Order Code is: **{st.session_state.last_code}** - Track it in 'Track Order' tab!")
-    depts = ["All", "Supermarket", "Bakery", "Eatery", "Pharmacy", "Electronics", "Home & Furniture", "Beauty"]
-    dept = st.selectbox("Choose Department:", depts)
-    search = st.text_input("🔍 Search products...", "")
-    st.markdown("<p style='color:#C1272D; font-weight:bold;'>— SHOP NOW</p><h2>New Arrivals & Bestsellers</h2>", unsafe_allow_html=True)
-    for p in PRODUCTS:
-        if dept != "All" and p["dept"] != dept: continue
-        if search and search.lower() not in p["name"].lower(): continue
-        tag_html = f"<span style='background:#C1272D; color:white; padding:2px 8px; border-radius:12px; font-size:11px;'>{p['tag']}</span>" if p["tag"] else ""
-        st.markdown(f"""<div style="background:white; padding:14px; border-radius:12px; margin-bottom:10px; border:1px solid #eee;"><span style="font-size:28px;">{p['emoji']}</span> {tag_html}<br><b>{p['name']}</b><br><span style="color:#666;">{p['dept']}</span><br><span style="color:#C1272D; font-weight:900; font-size:18px;">₦{p['price']:,}</span></div>""", unsafe_allow_html=True)
-        if st.button(f"+ List - {p['name']}", key=f"add_{p['name']}"):
-            st.session_state.cart.append(p); st.success(f"Added {p['name']}")
-    st.markdown("---")
-    st.markdown("### 🧺 Your List / Basket")
-    total = sum(i["price"] for i in st.session_state.cart)
-    for item in st.session_state.cart: st.markdown(f"- {item['emoji']} {item['name']} - ₦{item['price']:,}")
-    if st.session_state.cart:
-        st.markdown(f"**Items Total: ₦{total:,}**")
-        area = st.selectbox("Delivery Area:", list(FEES.keys()))
-        fee = FEES[area]
-        st.markdown(f"Delivery Fee ({area}): **₦{fee:,}**")
-        st.markdown(f"### Grand Total: ₦{total+fee:,}")
-        name = st.text_input("Your Full Name")
-        phone = st.text_input("Your Phone e.g. 0803...")
-        address = st.text_area("Delivery Address - house no, street, landmark")
-        if st.button("✅ Place Order + Get WhatsApp Link"):
-            if not name or not phone or not address: st.error("Please fill name, phone and address")
-            else:
-                code = str(random.randint(1000, 9999)); st.session_state.last_code = code
-                items_str = "; ".join([f"{it['name']} (₦{it['price']:,})" for it in st.session_state.cart])
-                save_order({"code": code, "name": name, "phone": phone, "address": address, "area": area, "items": items_str, "total": str(total+fee), "status": "New", "time": datetime.now().strftime("%H:%M %d/%m")})
-                lines = [f"NEW LI-M ORDER #{code}", f"Name: {name}", f"Phone: {phone}", f"Address: {address}", f"Area: {area} (Fee ₦{fee:,})", "", "ITEMS:"]
-                for it in st.session_state.cart: lines.append(f"- {it['name']} - ₦{it['price']:,}")
-                lines.append(f"TOTAL: ₦{total+fee:,} | CODE: {code}")
-                msg = urllib.parse.quote("\n".join(lines))
-                st.success(f"✅ ORDER PLACED! Your Code is **{code}** - Save it!")
-                st.markdown(f"[📲 Click Here To Send Order On WhatsApp](https://wa.me/{WHATSAPP}?text={msg})")
-                st.session_state.cart = []
-        if st.button("Clear Basket"):
-            st.session_state.cart = []; st.rerun()
-    st.markdown("""<div style="background:#111111; color:white; padding:20px; border-radius:12px; margin-top:20px;"><h3 style="color:white !important;">Li.m Supermarket</h3><p style="color:#ccc; font-size:13px;">Km 3, Gasline Bus-stop, Ijoko Road, Sango Ota, Ogun State<br>0703 732 0393 / 0810 604 9245 | Mon-Sun: 8AM - 9PM<br>Instagram & TikTok: @limsupermarket1<br>© 2026 LI-M Stores Nig. Ltd. All Rights Reserved.</p></div>""", unsafe_allow_html=True)
+        st.success(f"✅ Last Order #{st.session_state.last_code} - Track it in Track tab!")
 
-# ========== TRACK ==========
-elif menu == "📦 Track Order":
-    st.markdown("""<div style="background:#111111; padding:20px; border-radius:12px; text-align:center;"><h1 style="color:white !important;">📦 Track My Order</h1><p style="color:#C9A227;">Enter your 4-digit code</p></div>""", unsafe_allow_html=True)
-    track = st.text_input("Enter Order Code e.g. 4821")
-    if st.button("Track Order"):
-        orders = load_orders()
-        found = [o for o in orders if o["code"] == track]
+    # CHOWDECK PRODUCT GRID - 2 columns style
+    st.markdown("### 🔥 Popular Near You")
+    filtered = [p for p in PRODUCTS if (st.session_state.cat=="All" or p["dept"]==st.session_state.cat) and (not search or search.lower() in p["name"].lower())]
+    for p in filtered:
+        tag = f"<span style='background:#C1272D; color:white; padding:2px 8px; border-radius:10px; font-size:11px;'>{p['tag']}</span>" if p["tag"] else ""
+        old = f"<span style='text-decoration:line-through; color:#999;'> ₦{p['old']:,}</span>" if p["old"] else ""
+        qty = st.session_state.cart.get(p["name"], 0)
+        c1, c2 = st.columns([3, 1])
+        with c1:
+            st.markdown(f"""<div style="background:white; padding:12px; border-radius:14px; border:1px solid #eee;"><span style="font-size:28px;">{p['emoji']}</span> {tag}<br><b>{p['name']}</b><br><span style="color:#666; font-size:12px;">{p['desc']}</span><br><span style="color:#C1272D; font-weight:900; font-size:16px;">₦{p['price']:,}</span>{old} <span style="color:#888; font-size:11px;">• {p['dept']}</span></div>""", unsafe_allow_html=True)
+        with c2:
+            st.markdown("<br>", unsafe_allow_html=True)
+            if qty == 0:
+                if st.button("➕ Add", key=f"add_{p['name']}"):
+                    st.session_state.cart[p["name"]] = 1; st.rerun()
+            else:
+                if st.button("➖", key=f"minus_{p['name']}"):
+                    if qty <= 1: del st.session_state.cart[p["name"]]
+                    else: st.session_state.cart[p["name"]] = qty-1
+                    st.rerun()
+                st.markdown(f"<b style='text-align:center; display:block;'>{qty}</b>", unsafe_allow_html=True)
+                if st.button("➕", key=f"plus_{p['name']}"):
+                    st.session_state.cart[p["name"]] = qty+1; st.rerun()
+
+    # CHOWDECK STICKY BOTTOM CART
+    st.markdown("---")
+    if st.session_state.cart:
+        total_items = sum(st.session_state.cart.values())
+        total = sum(next(p["price"] for p in PRODUCTS if p["name"]==k)*v for k,v in st.session_state.cart.items())
+        st.markdown(f"""<div style="background:#111111; color:white; padding:16px; border-radius:16px; text-align:center;"><b>🧺 {total_items} items • ₦{total:,}</b><br><span style="font-size:12px; color:#ccc;">Tap below to checkout</span></div>""", unsafe_allow_html=True)
+        for k,v in st.session_state.cart.items():
+            price = next(p["price"] for p in PRODUCTS if p["name"]==k)
+            st.markdown(f"- {k} x{v} = ₦{price*v:,}")
+        area = st.selectbox("📍 Delivery Area:", list(FEES.keys()))
+        fee = FEES[area]
+        st.markdown(f"Delivery: ₦{fee:,} | **Grand Total: ₦{total+fee:,}**")
+        name = st.text_input("Full Name")
+        phone = st.text_input("Phone")
+        address = st.text_area("Address + Landmark")
+        note = st.text_input("Note to rider / shop (optional) e.g. Call on arrival")
+        pay = st.radio("Payment:", ["Pay on Delivery (Cash)", "Transfer on Delivery"], horizontal=True)
+        if st.button("✅ Place Order → Get WhatsApp Link", type="primary"):
+            if not name or not phone or not address: st.error("Fill name, phone, address")
+            else:
+                code = str(random.randint(1000,9999)); st.session_state.last_code = code
+                items_str = "; ".join([f"{k} x{v}" for k,v in st.session_state.cart.items()])
+                save_order({"code": code, "name": name, "phone": phone, "address": address, "area": area, "items": items_str, "total": str(total+fee), "status": "New", "time": datetime.now().strftime("%H:%M %d/%m")})
+                lines = [f"NEW LI-M ORDER #{code}", f"Name: {name}", f"Phone: {phone}", f"Address: {address}", f"Area: {area} Fee ₦{fee:,} Pay: {pay} Note: {note}", "", "ITEMS:"]
+                for k,v in st.session_state.cart.items():
+                    pr = next(p["price"] for p in PRODUCTS if p["name"]==k)
+                    lines.append(f"- {k} x{v} = ₦{pr*v:,}")
+                lines.append(f"TOTAL ₦{total+fee:,} CODE {code}")
+                msg = urllib.parse.quote("\n".join(lines))
+                st.success(f"✅ Order #{code} Placed!")
+                st.markdown(f"[📲 Send Order On WhatsApp](https://wa.me/{WHATSAPP}?text={msg})")
+                st.session_state.cart = {}
+        if st.button("Clear Basket"):
+            st.session_state.cart = {}; st.rerun()
+    else:
+        st.info("🧺 Basket empty - Tap ➕ Add on any product")
+
+    st.markdown("""<div style="background:#111; color:white; padding:18px; border-radius:12px; margin-top:16px;"><b>Li.m Supermarket</b><p style="color:#ccc; font-size:12px;">Km 3, Gasline Bus-stop, Ijoko Road, Sango Ota<br>0703 732 0393 | Mon-Sun 8AM-9PM | @limsupermarket1</p></div>""", unsafe_allow_html=True)
+
+elif menu == "📦 Track":
+    st.markdown("""<div style="background:#111; padding:20px; border-radius:12px; text-align:center;"><h1 style="color:white !important;">📦 Track Order</h1><p style="color:#C9A227;">Chowdeck-style timeline</p></div>""", unsafe_allow_html=True)
+    track = st.text_input("Enter Code")
+    if st.button("Track"):
+        found = [o for o in load_orders() if o["code"]==track]
         if found:
             o = found[0]
-            steps = {"New": 1, "Preparing": 2, "Ready for Rider": 3, "Out for Delivery": 4, "Delivered": 5}
-            cur = steps.get(o["status"], 1)
             st.markdown(f"### Order #{o['code']} - **{o['status']}**")
-            st.progress(cur/5)
-            st.markdown(f"**{o['name']}** | {o['phone']}<br>📍 {o['address']} ({o['area']})<br>🛒 {o['items']}<br>**Total: ₦{o['total']}** | Time: {o['time']}")
-            if o["status"] == "New": st.info("🕐 We received your order. Staff is checking stock.")
-            elif o["status"] == "Preparing": st.info("🧑‍🍳 Staff is packing your order.")
-            elif o["status"] == "Ready for Rider": st.info("✅ Packed! Waiting for rider.")
-            elif o["status"] == "Out for Delivery": st.warning("🏍️ Rider is on the way! Get your code ready.")
-            elif o["status"] == "Delivered": st.success("🎉 Delivered! Thank you for shopping LI-M!")
-        else:
-            st.error("Code not found. Check code or ask LI-M on WhatsApp.")
+            steps = ["New","Preparing","Ready for Rider","Out for Delivery","Delivered"]
+            for s in steps:
+                icon = "✅" if steps.index(s) <= steps.index(o["status"]) else "⚪"
+                st.markdown(f"{icon} {s}")
+            st.markdown(f"**{o['name']}** | {o['address']} | **₦{o['total']}**")
+        else: st.error("Code not found")
 
-# ========== STAFF ==========
 elif menu == "🧑‍🍳 Staff":
-    st.markdown("""<div style="background:#111111; padding:20px; border-radius:12px; text-align:center;"><h1 style="color:white !important;">🧑‍🍳 LI-M STAFF</h1><p style="color:#C9A227;">PIN 1234</p></div>""", unsafe_allow_html=True)
-    pin = st.text_input("Enter Staff PIN:", type="password")
-    if pin == "1234":
-        st.success("Welcome Staff!")
+    st.markdown("""<div style="background:#111; padding:20px; border-radius:12px; text-align:center;"><h1 style="color:white !important;">🧑‍🍳 STAFF</h1><p style="color:#C9A227;">PIN 1234</p></div>""", unsafe_allow_html=True)
+    pin = st.text_input("PIN:", type="password")
+    if pin=="1234":
         orders = load_orders()
-        total_today = sum(int(o["total"]) for o in orders if o["status"] == "Delivered")
-        st.markdown(f"""<div style="background:white; padding:14px; border-radius:12px; text-align:center; border:2px solid #C1272D;"><b>Total Orders: {len(orders)} | Delivered Sales: ₦{total_today:,}</b></div>""", unsafe_allow_html=True)
-        if not orders: st.info("No orders yet.")
+        st.markdown(f"**Total Orders: {len(orders)}**")
         for o in reversed(orders):
-            st.markdown(f"""<div style="background:white; padding:14px; border-radius:12px; margin-top:10px; border:2px solid #C1272D;"><b>Order #{o['code']} - {o['status']}</b> | {o['time']}<br><b>{o['name']}</b> - {o['phone']}<br>📍 {o['address']} ({o['area']})<br>🛒 {o['items']}<br><b>Total: ₦{o['total']}</b></div>""", unsafe_allow_html=True)
-            c1, c2, c3 = st.columns(3)
+            st.markdown(f"""<div style="background:white; padding:12px; border-radius:12px; margin-top:8px;"><b>#{o['code']} - {o['status']}</b><br>{o['name']} - {o['phone']}<br>{o['address']} ({o['area']})<br>{o['items']}<br><b>₦{o['total']}</b></div>""", unsafe_allow_html=True)
+            c1,c2,c3 = st.columns(3)
             with c1:
-                if st.button(f"Preparing {o['code']}", key=f"prep_{o['code']}"): update_status(o['code'], "Preparing"); st.rerun()
+                if st.button(f"Prep {o['code']}", key=f"p_{o['code']}"): update_status(o['code'],"Preparing"); st.rerun()
             with c2:
-                if st.button(f"Ready {o['code']}", key=f"ready_{o['code']}"): update_status(o['code'], "Ready for Rider"); st.rerun()
+                if st.button(f"Ready {o['code']}", key=f"r_{o['code']}"): update_status(o['code'],"Ready for Rider"); st.rerun()
             with c3:
-                if st.button(f"Out {o['code']}", key=f"out_{o['code']}"): update_status(o['code'], "Out for Delivery"); st.rerun()
-    elif pin != "": st.error("Wrong PIN")
-
-# ========== RIDER ==========
+                if st.button(f"Out {o['code']}", key=f"o_{o['code']}"): update_status(o['code'],"Out for Delivery"); st.rerun()
+    elif pin!="": st.error("Wrong PIN")
 else:
-    st.markdown("""<div style="background:#111111; padding:20px; border-radius:12px; text-align:center;"><h1 style="color:white !important;">🏍️ LI-M RIDER</h1><p style="color:#C9A227;">PIN 4321</p></div>""", unsafe_allow_html=True)
-    pin2 = st.text_input("Enter Rider PIN:", type="password")
-    if pin2 == "4321":
-        st.success("Welcome Rider!")
-        orders = load_orders()
-        active = [o for o in orders if o["status"] in ["Ready for Rider", "Out for Delivery"]]
-        if not active: st.info("No deliveries waiting.")
+    st.markdown("""<div style="background:#111; padding:20px; border-radius:12px; text-align:center;"><h1 style="color:white !important;">🏍️ RIDER</h1><p style="color:#C9A227;">PIN 4321</p></div>""", unsafe_allow_html=True)
+    pin2 = st.text_input("PIN:", type="password")
+    if pin2=="4321":
+        active = [o for o in load_orders() if o["status"] in ["Ready for Rider","Out for Delivery"]]
         for o in active:
-            st.markdown(f"""<div style="background:white; padding:14px; border-radius:12px; margin-top:10px;"><b>Order #{o['code']} - {o['status']}</b><br><b>{o['name']}</b> - {o['phone']}<br>📍 {o['address']} ({o['area']})<br>🛒 {o['items']}<br><b>Total: ₦{o['total']}</b></div>""", unsafe_allow_html=True)
-            if st.button(f"Pick Up {o['code']}", key=f"pick_{o['code']}"): update_status(o['code'], "Out for Delivery"); st.rerun()
-        st.markdown("---")
-        st.markdown("### ✅ Confirm Delivery")
-        code_in = st.text_input("Enter 4-digit code from customer:")
-        if st.button("Confirm Delivery"):
-            if any(o["code"] == code_in for o in load_orders()):
-                update_status(code_in, "Delivered"); st.success(f"✅ Order {code_in} Delivered!"); st.balloons()
-            else: st.error("Wrong code - ask customer again")
-    elif pin2 != "": st.error("Wrong PIN")
+            st.markdown(f"""<div style="background:white; padding:12px; border-radius:12px; margin-top:8px;"><b>#{o['code']} - {o['status']}</b><br>{o['name']} - {o['phone']}<br>{o['address']}<br>{o['items']} - ₦{o['total']}</div>""", unsafe_allow_html=True)
+            if st.button(f"Pick Up {o['code']}", key=f"pk_{o['code']}"): update_status(o['code'],"Out for Delivery"); st.rerun()
+        code_in = st.text_input("Customer Code:")
+        if st.button("Confirm Delivered"):
+            if any(o["code"]==code_in for o in load_orders()): update_status(code_in,"Delivered"); st.success("Delivered!"); st.balloons()
+            else: st.error("Wrong code")
+    elif pin2!="": st.error("Wrong PIN")
