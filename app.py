@@ -215,12 +215,15 @@ def get_img(name):
     return ""
 
 # TOP NAV - ALL LINKS INSIDE LINK
-# LOGO AT VERY TOP - BEFORE NAV
-if os.path.exists(LOGO_FILE):
-    st.image(LOGO_FILE, width=200)
+# LOGO AT VERY TOP - FULL IMAGE - FULL WIDTH
+if os.path.exists("logo.png"):
+    st.image("logo.png", use_container_width=True)
+elif os.path.exists("logo.jpg"):
+    st.image("logo.jpg", use_container_width=True)
+elif os.path.exists("logo.jpeg"):
+    st.image("logo.jpeg", use_container_width=True)
 else:
-    st.markdown("""<div style="background:#C1272D; padding:14px; border-radius:14px; text-align:center;"><span style="color:white; font-size:28px; font-weight:900; font-style:italic;">Li.m</span></div>""", unsafe_allow_html=True)
-st.markdown(f"""
+    st.error("⚠️ Logo file not found in GitHub. Upload logo.png to same folder as app.py")
 <div style="background:white; padding:10px; border-radius:12px; border-bottom:3px solid #C1272D; text-align:center;">
 <a href="{link('home')}">🏠 Home</a> &nbsp;|&nbsp;
 <a href="{link('foodmenu')}">🍽️ Food Delivery</a> &nbsp;|&nbsp;
